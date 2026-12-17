@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowRide – Déroulé de soutenance et questions-réponses</title>
+<style>
+  :root {
+    --encre: #14213d;
+    --texte: #2b3445;
+    --doux: #5f6b7d;
+    --fond: #f5f7fb;
+    --carte: #ffffff;
+    --trait: #dfe4ec;
+    --glacier: #2a6fdb;
+    --glacier-clair: #e8f0fd;
+    --verte: #2e9e5b;
+    --bleue: #2a6fdb;
+    --rouge: #d64545;
+    --noire: #1d1d1f;
+    --ambre: #b7791f;
+    --ambre-clair: #fdf4e3;
+    --code: #0f172a;
+    --rayon: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texte);
+    background: var(--fond);
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  header.titre {
+    background: linear-gradient(160deg, #14213d 0%, #1f3a6e 55%, #2a6fdb 100%);
+    color: #fff;
+    padding: 56px 0 100px;
+    position: relative;
+    overflow: hidden;
+  }
+  header.titre::after {
+    /* silhouette de montagnes */
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: -1px; height: 70px;
+    background:
+      linear-gradient(135deg, transparent 50%, var(--fond) 50%) 0 0 / 140px 70px repeat-x,
+      linear-gradient(225deg, transparent 50%, var(--fond) 50%) 0 0 / 140px 70px repeat-x;
+    opacity: .9;
+  }
+  .contenu { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.titre h1 { margin: 0 0 6px; font-size: 2.4rem; letter-spacing: -.5px; }
+  header.titre p { margin: 4px 0; color: #d6e2f7; }
+  .pastilles { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .pastille {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px; padding: 3px 12px; font-size: .85rem; color: #fff;
+  }
+
+  nav.sommaire {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.95); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--trait);
+  }
+  nav.sommaire .contenu { display: flex; gap: 4px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; }
+  nav.sommaire a {
+    white-space: nowrap; text-decoration: none; color: var(--encre);
+    padding: 6px 12px; border-radius: 6px; font-size: .92rem; font-weight: 600;
+  }
+  nav.sommaire a:hover { background: var(--glacier-clair); color: var(--glacier); }
+
+  main { padding: 32px 0 64px; }
+  section { margin-bottom: 48px; scroll-margin-top: 64px; }
+  h2 {
+    color: var(--encre); font-size: 1.6rem; margin: 0 0 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .num {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+    background: var(--encre); color: #fff; font-size: 1rem;
+  }
+  h3 { color: var(--encre); margin: 22px 0 8px; font-size: 1.15rem; }
+  .chapeau { color: var(--doux); margin: 0 0 18px; }
+
+  .carte {
+    background: var(--carte); border: 1px solid var(--trait); border-radius: var(--rayon);
+    padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20,33,61,.04);
+  }
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grille3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 800px) { .grille2, .grille3 { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--trait); vertical-align: top; }
+  th { background: #eef2f8; color: var(--encre); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  td.temps { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--glacier); font-weight: 700; }
+
+  /* etapes du deroule */
+  .etape { display: grid; grid-template-columns: 92px 1fr; gap: 18px; }
+  .etape > div { min-width: 0; }
+  nav.sommaire .contenu { scrollbar-width: none; }
+  .etape .quand {
+    text-align: center; border-right: 3px solid var(--glacier-clair); padding-right: 14px;
+  }
+  .etape .quand .min { font-size: 1.5rem; font-weight: 800; color: var(--glacier); line-height: 1.1; }
+  .etape .quand .duree { font-size: .8rem; color: var(--doux); }
+  .etape .quand .slide { margin-top: 8px; font-size: .78rem; background: var(--glacier-clair); color: var(--glacier); border-radius: 6px; padding: 2px 4px; }
+  .etape h3 { margin-top: 0; }
+  @media (max-width: 640px) { .etape { grid-template-columns: 1fr; } .etape .quand { border-right: none; text-align: left; } }
+
+  .dire {
+    border-left: 4px solid var(--glacier); background: var(--glacier-clair);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0; font-style: italic; color: #1c3d77;
+  }
+  .dire::before { content: "À dire : "; font-style: normal; font-weight: 700; }
+  .montrer {
+    border-left: 4px solid var(--verte); background: #e9f6ee;
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0; color: #1f5f39;
+  }
+  .montrer::before { content: "À montrer : "; font-weight: 700; }
+  .attention {
+    border-left: 4px solid var(--ambre); background: var(--ambre-clair);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0; color: #6b4610;
+  }
+  .attention::before { content: "Attention : "; font-weight: 700; }
+
+  code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; font-size: .9em; background: #eef2f8; padding: 1px 5px; border-radius: 4px; color: var(--encre); }
+  pre {
+    background: var(--code); color: #e2e8f0; padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace; font-size: .85rem; line-height: 1.5; margin: 10px 0;
+  }
+  pre code { background: none; color: inherit; padding: 0; }
+  pre .c { color: #7dd3fc; }
+  pre .k { color: #f0abfc; }
+  pre .m { color: #94a3b8; }
+  .legende { font-size: .82rem; color: var(--doux); margin-top: -4px; }
+
+  .badge { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-right: 4px; }
+  .b-verte { background: #e3f4ea; color: var(--verte); }
+  .b-bleue { background: var(--glacier-clair); color: var(--bleue); }
+  .b-rouge { background: #fbe8e8; color: var(--rouge); }
+  .b-noire { background: #e5e5e7; color: var(--noire); }
+
+  /* graphe petit val */
+  .graphe { display: flex; justify-content: center; }
+  .graphe svg { max-width: 520px; width: 100%; height: auto; }
+
+  /* questions-reponses */
+  .outils-qr { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .outils-qr input {
+    flex: 1 1 260px; padding: 10px 14px; border: 1px solid var(--trait); border-radius: 8px; font-size: 1rem;
+  }
+  .outils-qr button {
+    border: 1px solid var(--encre); background: var(--encre); color: #fff; border-radius: 8px;
+    padding: 9px 14px; font-size: .92rem; cursor: pointer; font-weight: 600;
+  }
+  .outils-qr button.secondaire { background: #fff; color: var(--encre); }
+  .theme-qr { margin: 26px 0 10px; color: var(--encre); font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .theme-qr .compte { font-size: .8rem; color: var(--doux); font-weight: 400; }
+  details.qr {
+    background: var(--carte); border: 1px solid var(--trait); border-radius: 8px; margin-bottom: 8px;
+  }
+  details.qr summary {
+    cursor: pointer; padding: 12px 16px; font-weight: 600; color: var(--encre); list-style: none;
+    display: flex; gap: 10px; align-items: baseline;
+  }
+  details.qr summary::-webkit-details-marker { display: none; }
+  details.qr summary::before { content: "+"; color: var(--glacier); font-weight: 800; width: 14px; flex: none; }
+  details.qr[open] summary::before { content: "−"; }
+  details.qr .rep { padding: 0 16px 14px 40px; }
+  details.qr .rep p { margin: 6px 0; }
+  details.qr .niveau { margin-left: auto; font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .n-facile { background: #e3f4ea; color: var(--verte); }
+  .n-moyen { background: var(--glacier-clair); color: var(--bleue); }
+  .n-piege { background: #fbe8e8; color: var(--rouge); }
+  .cache { display: none !important; }
+
+  ul.serre { margin: 6px 0; padding-left: 20px; }
+  ul.serre li { margin: 2px 0; }
+  .note { font-size: .88rem; color: var(--doux); }
+  footer { text-align: center; color: var(--doux); font-size: .85rem; padding: 24px; border-top: 1px solid var(--trait); }
+
+  @media print {
+    nav.sommaire, .outils-qr { display: none; }
+    header.titre { background: #14213d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    details.qr { break-inside: avoid; }
+    details.qr .rep { display: block !important; }
+    section { break-inside: auto; }
+    .carte, .etape { break-inside: avoid; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="titre">
+  <div class="contenu">
+    <h1>SnowRide : déroulé de la soutenance</h1>
+    <p>Présentation du code et du projet, démo, puis questions-réponses pour s'entraîner.</p>
+    <p>Aksel, Gabriel, Maxence · ING2 ECE · Théorie des graphes</p>
+    <div class="pastilles">
+      <span class="pastille">Java 11, console, MVC</span>
+      <span class="pastille">5 algorithmes de graphes</span>
+      <span class="pastille">58 tests JUnit 5</span>
+      <span class="pastille">4 domaines + 11 jeux faux</span>
+    </div>
+  </div>
+</header>
+
+<nav class="sommaire">
+  <div class="contenu">
+    <a href="#plan">Plan minuté</a>
+    <a href="#deroule">Déroulé détaillé</a>
+    <a href="#demo">Script de démo</a>
+    <a href="#chiffres">Chiffres à connaître</a>
+    <a href="#qr">Questions-réponses</a>
+    <a href="#avant">Checklist</a>
+  </div>
+</nav>
+
+<main class="contenu">
+
+<!-- ============================== PLAN ============================== -->
+<section id="plan">
+  <h2><span class="num">1</span>Plan minuté</h2>
+  <p class="chapeau">Environ 17 minutes de présentation et de démo. Le plan suit les slides du Canva « SnowRide — soutenance », avec une slide en plus pour l'extension multicritère. Adaptez les temps à la durée qu'on vous donne et répartissez les parties entre vous trois.</p>
+  <div class="carte">
+    <table>
+      <thead><tr><th>Début</th><th>Partie</th><th>Slides</th><th>Durée</th></tr></thead>
+      <tbody>
+        <tr><td class="temps">0:00</td><td>Introduction : le sujet, les deux profils</td><td>1–2</td><td>1 min 30</td></tr>
+        <tr><td class="temps">1:30</td><td>Modélisation : le domaine est un graphe orienté pondéré</td><td>3</td><td>1 min 30</td></tr>
+        <tr><td class="temps">3:00</td><td>Données : fichiers texte, chargement et contrôles</td><td>4</td><td>1 min 30</td></tr>
+        <tr><td class="temps">4:30</td><td>Architecture du code (MVC)</td><td>5</td><td>1 min 30</td></tr>
+        <tr><td class="temps">6:00</td><td>Itinéraire : Dijkstra</td><td>6</td><td>1 min 30</td></tr>
+        <tr><td class="temps">7:30</td><td>Accessibilité et fermetures : deux BFS</td><td>7</td><td>1 min 30</td></tr>
+        <tr><td class="temps">9:00</td><td>Parcours de glisse : DFS avec retour arrière</td><td>8</td><td>1 min</td></tr>
+        <tr><td class="temps">10:00</td><td>Capacité : flot maximal (Edmonds-Karp)</td><td>9</td><td>1 min 30</td></tr>
+        <tr><td class="temps">11:30</td><td>Extension : itinéraires multicritères (Martins)</td><td>nouvelle</td><td>1 min 30</td></tr>
+        <tr><td class="temps">13:00</td><td>Tests et résultats</td><td>10–13</td><td>1 min</td></tr>
+        <tr><td class="temps">14:00</td><td>Démo en direct</td><td>16</td><td>2 min 30</td></tr>
+        <tr><td class="temps">16:30</td><td>Bilan, répartition du travail, conclusion</td><td>14–15, 17</td><td>1 min</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="attention">Le Canva doit encore être mis à jour : 58 tests au lieu de 52 (slides 10, 13, 14), « choix 6 refusé » pour TF-08 (slide 13), la ligne « un seul critère à la fois » à retirer de « Ce qu'on améliorerait » (slide 14), <code>RechercheMulticritere</code> à ajouter dans la slide 5, et la slide sur l'extension. La commande de lancement de la slide 16 (<code>target/classes</code>) ne correspond plus au projet : voir le <a href="#demo">script de démo</a>.</div>
+</section>
+
+<!-- ============================== DEROULE ============================== -->
+<section id="deroule">
+  <h2><span class="num">2</span>Déroulé détaillé</h2>
+  <p class="chapeau">Pour chaque partie : ce qu'il faut dire, ce qu'il faut montrer, et le fichier du code concerné.</p>
+
+  <!-- 1 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">0:00</div><div class="duree">1 min 30</div><div class="slide">slides 1–2</div></div>
+    <div>
+      <h3>Introduction : le sujet</h3>
+      <p>Une station de ski veut un outil pour deux types d'utilisateurs :</p>
+      <div class="grille2">
+        <div>
+          <strong>Le gestionnaire</strong>
+          <ul class="serre">
+            <li>voit tout le domaine, ouvert ou fermé ;</li>
+            <li>ouvre ou ferme une piste ou une remontée ;</li>
+            <li>mesure ce qu'une fermeture coupe du reste ;</li>
+            <li>calcule le débit maximal entre deux points.</li>
+          </ul>
+        </div>
+        <div>
+          <strong>L'usager, sur une borne</strong>
+          <ul class="serre">
+            <li>voit ce qui est ouvert ;</li>
+            <li>cherche un itinéraire entre deux points ;</li>
+            <li>cherche une boucle qui revient au départ ;</li>
+            <li>choisit les niveaux de piste qu'il accepte ;</li>
+            <li>obtient un compromis entre plusieurs critères (extension).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="dire">Notre programme est écrit en Java, en console. Toute la logique repose sur un graphe : chaque fonction correspond à un algorithme de graphe du cours.</div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">1:30</div><div class="duree">1 min 30</div><div class="slide">slide 3</div></div>
+    <div>
+      <h3>Modélisation : un graphe orienté pondéré</h3>
+      <ul class="serre">
+        <li><strong>Sommet</strong> = un point du domaine (<code>Point</code>) : village, sommet, jonction, restaurant (<code>Batiment</code>).</li>
+        <li><strong>Arc</strong> = un <code>Segment</code>, toujours dans un seul sens : une <code>Piste</code> descend, une <code>Remontee</code> monte.</li>
+        <li><strong>Poids</strong> = la durée en minutes :
+          <ul class="serre">
+            <li>piste : longueur / vitesse du niveau (<span class="badge b-verte">verte</span> 200, <span class="badge b-bleue">bleue</span> 300, <span class="badge b-rouge">rouge</span> 400, <span class="badge b-noire">noire</span> 500 m/min) ;</li>
+            <li>remontée : durée du trajet + attente.</li>
+          </ul>
+        </li>
+        <li>Les remontées ont aussi une <strong>capacité</strong> en skieurs/h, utilisée pour le flot.</li>
+        <li>Un arc <strong>fermé</strong> reste dans le graphe, mais les algorithmes l'ignorent.</li>
+      </ul>
+      <div class="graphe">
+        <svg viewBox="0 0 520 300" role="img" aria-label="Graphe de Petit Val">
+          <defs>
+            <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6b7d"/></marker>
+            <marker id="flN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/></marker>
+            <marker id="flB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2a6fdb"/></marker>
+            <marker id="flR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d64545"/></marker>
+            <marker id="flV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e9e5b"/></marker>
+          </defs>
+          <!-- remontees en pointilles gris -->
+          <path d="M120,250 Q80,170 210,150" fill="none" stroke="#5f6b7d" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#fl)"/>
+          <text x="70" y="195" font-size="13" fill="#5f6b7d" font-weight="700">R1</text>
+          <path d="M235,130 Q190,60 290,42" fill="none" stroke="#5f6b7d" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#fl)"/>
+          <text x="185" y="78" font-size="13" fill="#5f6b7d" font-weight="700">R2</text>
+          <path d="M150,262 Q260,290 382,250" fill="none" stroke="#5f6b7d" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#fl)"/>
+          <text x="255" y="292" font-size="13" fill="#5f6b7d" font-weight="700">R3</text>
+          <!-- pistes -->
+          <path d="M305,50 Q300,110 255,138" fill="none" stroke="#1d1d1f" stroke-width="3" marker-end="url(#flN)"/>
+          <text x="306" y="105" font-size="13" fill="#1d1d1f" font-weight="700">S1</text>
+          <path d="M318,52 Q360,140 262,152" fill="none" stroke="#2a6fdb" stroke-width="3" marker-end="url(#flB)"/>
+          <text x="352" y="128" font-size="13" fill="#2a6fdb" font-weight="700">S2</text>
+          <path d="M215,165 Q170,215 140,242" fill="none" stroke="#d64545" stroke-width="3" marker-end="url(#flR)"/>
+          <text x="152" y="205" font-size="13" fill="#d64545" font-weight="700">S3</text>
+          <path d="M250,168 Q330,200 380,232" fill="none" stroke="#2e9e5b" stroke-width="3" marker-end="url(#flV)"/>
+          <text x="312" y="196" font-size="13" fill="#2e9e5b" font-weight="700">S4</text>
+          <path d="M378,252 Q260,255 150,252" fill="none" stroke="#2e9e5b" stroke-width="3" marker-end="url(#flV)"/>
+          <text x="262" y="245" font-size="13" fill="#2e9e5b" font-weight="700">S5</text>
+          <path d="M330,48 Q450,120 405,230" fill="none" stroke="#d64545" stroke-width="3" marker-end="url(#flR)"/>
+          <text x="440" y="140" font-size="13" fill="#d64545" font-weight="700">S6</text>
+          <!-- sommets -->
+          <g font-size="12" text-anchor="middle">
+            <circle cx="310" cy="38" r="17" fill="#14213d"/><text x="310" y="42" fill="#fff" font-weight="700">P3</text>
+            <text x="370" y="30" fill="#14213d">Sommet 2100 m</text>
+            <circle cx="235" cy="152" r="17" fill="#14213d"/><text x="235" y="156" fill="#fff" font-weight="700">P2</text>
+            <text x="188" y="140" fill="#14213d">Plateau</text>
+            <circle cx="132" cy="255" r="17" fill="#2a6fdb"/><text x="132" y="259" fill="#fff" font-weight="700">P1</text>
+            <text x="60" y="262" fill="#14213d">Village (accès)</text>
+            <circle cx="398" cy="245" r="17" fill="#14213d"/><text x="398" y="249" fill="#fff" font-weight="700">B1</text>
+            <text x="470" y="262" fill="#14213d">Restaurant</text>
+          </g>
+        </svg>
+      </div>
+      <p class="legende" style="text-align:center">Petit Val, le domaine de test : 4 points, 6 pistes, 3 remontées (en pointillés). P1 est le seul point d'accès.</p>
+      <div class="dire">On a choisi un graphe orienté parce qu'une piste ne se remonte pas et qu'une remontée ne se descend pas. Le poids est la durée, car c'est ce qui intéresse un skieur. Le même graphe sert pour la distance et le nombre de remontées en changeant seulement la fonction de poids.</div>
+      <div class="montrer"><code>modele/Segment.java</code> : la classe abstraite avec <code>duree()</code>, <code>longueur()</code>, <code>estRemontee()</code>, puis ses deux sous-classes <code>Piste</code> et <code>Remontee</code>.</div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">3:00</div><div class="duree">1 min 30</div><div class="slide">slide 4</div></div>
+    <div>
+      <h3>Données : des fichiers texte contrôlés</h3>
+      <ul class="serre">
+        <li>Un dossier par domaine, avec 5 fichiers : <code>domaine.txt</code> (nom, vitesses), <code>points.txt</code>, <code>pistes.txt</code>, <code>remontees.txt</code> et <code>etat.txt</code> (facultatif, il garde les ouvertures et fermetures).</li>
+        <li>Une ligne = un élément, les champs sont séparés par <code>;</code>. La première ligne est l'en-tête, <code>#</code> marque un commentaire.</li>
+        <li>La lecture est tolérante sur la forme : BOM du bloc-notes, <code>2,5</code> ou <code>2.5</code>, <code>BLEU</code> pour <code>BLEUE</code>, espaces.</li>
+        <li>Elle est stricte sur le fond : toute erreur bloque le chargement avec le <strong>fichier et la ligne</strong>.</li>
+      </ul>
+      <pre><code>Erreur : chargement refusé – pistes.txt, ligne 4 : le segment S3 utilise le point P9 qui n'existe pas</code></pre>
+      <div class="grille2">
+        <div><strong>Erreurs bloquantes</strong>
+          <ul class="serre"><li>fichier absent, nombre de colonnes faux, texte à la place d'un nombre ;</li><li>identifiant en double, point inexistant ;</li><li>longueur, durée ou capacité ≤ 0, niveau ou état inconnu ;</li><li>segment qui part et arrive au même point ;</li><li>aucun point d'accès.</li></ul></div>
+        <div><strong>Simples avertissements</strong>
+          <ul class="serre"><li>une piste qui monte, une remontée qui descend ;</li><li>un point atteignable sans retour, ou inatteignable.</li></ul></div>
+      </div>
+      <div class="dire">On a 4 domaines : petitval, valperdu, grandecombe (56 points, 71 pistes, 15 remontées) et minimal. On a aussi 11 dossiers faux exprès dans <code>donnees/invalides</code> : 10 sont refusés, le dernier (une piste qui monte) est accepté avec un avertissement.</div>
+      <div class="montrer"><code>donnees/ChargeurDomaine.java</code> (lecture dans l'ordre points → pistes → remontées, puis validation et état), <code>ValidateurDomaine.java</code>, <code>LecteurCsv.java</code>.</div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">4:30</div><div class="duree">1 min 30</div><div class="slide">slide 5</div></div>
+    <div>
+      <h3>Architecture du code : MVC</h3>
+      <div class="grille3">
+        <div class="carte" style="margin:0"><strong>vue</strong><br><code>Vue</code> (interface), <code>VueConsole</code>. C'est la seule classe qui lit le clavier et écrit à l'écran.</div>
+        <div class="carte" style="margin:0"><strong>controleur</strong><br><code>ControleurPrincipal</code> (choix du domaine et du profil), <code>ControleurUsager</code>, <code>ControleurGestionnaire</code>, <code>Saisies</code>.</div>
+        <div class="carte" style="margin:0"><strong>modele / algo / donnees</strong><br><code>Domaine</code>, <code>Point</code>, <code>Piste</code>, <code>Remontee</code> ; <code>PlusCourtChemin</code>, <code>Accessibilite</code>, <code>RechercheParcours</code>, <code>AnalyseCapacite</code>, <code>RechercheMulticritere</code> ; <code>ChargeurDomaine</code>, <code>GestionEtat</code>.</div>
+      </div>
+      <ul class="serre" style="margin-top:12px">
+        <li>Le graphe est stocké en <strong>listes d'adjacence</strong> : pour chaque point, ses arcs sortants <em>et</em> ses arcs entrants. Les entrants servent au parcours inverse (le chemin du retour).</li>
+        <li>Trois exceptions à nous : <code>FormatFichierException</code> (fichier + ligne), <code>DonneesIncoherentesException</code>, <code>SaisieInvalideException</code>.</li>
+        <li>Les algorithmes renvoient des objets résultat (<code>Chemin</code>, <code>RapportAccessibilite</code>, <code>RapportImpact</code>, <code>RapportCapacite</code>) que la vue affiche.</li>
+      </ul>
+      <div class="dire">Pour prouver que le modèle ne dépend pas de la console, le test TI-03 remplace <code>VueConsole</code> par une vue de test qui donne les saisies automatiquement. Le résultat est le même, sans toucher au modèle.</div>
+      <div class="montrer"><code>vue/Vue.java</code> (l'interface, une dizaine de méthodes), puis <code>modele/Domaine.java</code> (les deux <code>Map&lt;Point, List&lt;Segment&gt;&gt;</code> sortants et entrants).</div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">6:00</div><div class="duree">1 min 30</div><div class="slide">slide 6</div></div>
+    <div>
+      <h3>Itinéraire entre deux points : Dijkstra</h3>
+      <ul class="serre">
+        <li>Les poids sont positifs ou nuls, donc Dijkstra donne le vrai plus court chemin.</li>
+        <li>Un seul code pour les 3 critères (durée, distance à ski, nombre de remontées) : seule la fonction <code>Critere.poids()</code> change.</li>
+        <li>À coût égal, on prend le chemin le plus rapide. On compare des couples (coût, durée).</li>
+        <li>Les contraintes de l'usager (niveaux acceptés, segments ouverts) sont un filtre sur les arcs : <code>Contraintes.autorise(s)</code>.</li>
+        <li>Complexité : <strong>O((n + m) log m)</strong> avec une file de priorité, où n = points et m = segments.</li>
+      </ul>
+<pre><code><span class="k">while</span> (!file.isEmpty()) {
+    Noeud n = file.poll();
+    <span class="k">if</span> (traites.contains(n.point)) <span class="k">continue</span>;   <span class="m">// on ignore les doublons de la file</span>
+    traites.add(n.point);
+    <span class="k">if</span> (n.point == arrivee) <span class="k">break</span>;
+    <span class="k">for</span> (Segment s : domaine.getSortants(n.point)) {
+        <span class="k">if</span> (!contraintes.autorise(s)) <span class="k">continue</span>;
+        <span class="m">// relâchement : on garde si (coût, durée) est meilleur</span>
+        ...
+    }
+}</code></pre>
+      <p class="legende">algo/PlusCourtChemin.java (extrait)</p>
+      <div class="dire">Plutôt que de mettre à jour une priorité dans la file, on y remet le point avec son nouveau coût et on ignore les anciennes entrées quand elles ressortent. C'est plus simple avec la <code>PriorityQueue</code> de Java.</div>
+      <div class="montrer">Le résultat de Sommet → Village : <code>S1, S3</code>, 8 min, 3500 m. Avec vertes et bleues seulement : <code>S2, S4, S5</code>, 17 min.</div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">7:30</div><div class="duree">1 min 30</div><div class="slide">slide 7</div></div>
+    <div>
+      <h3>Accessibilité et fermetures : deux parcours en largeur</h3>
+      <ul class="serre">
+        <li><strong>BFS 1</strong>, depuis tous les points d'accès à la fois, en suivant les arcs ouverts : on obtient les points atteignables.</li>
+        <li><strong>BFS 2</strong> sur le graphe inversé (avec les arcs <em>entrants</em>) : on obtient les points d'où l'on peut revenir à un accès.</li>
+        <li>Accessible = atteint par les deux. Atteint seulement par le premier = <strong>sans retour</strong>. Atteint par aucun = <strong>inatteignable</strong>.</li>
+        <li>Simulation d'une fermeture : on ferme l'arc, on relance l'analyse, puis on remet l'état d'avant dans un <code>finally</code>. Le domaine n'est jamais modifié.</li>
+        <li>Complexité : <strong>O(n + m)</strong> par parcours.</li>
+      </ul>
+<pre><code>=== Impact de la fermeture de R1 ===
+Accessibles avant : P1, P2, P3, B1
+Accessibles après : P1, B1
+Points perdus     : P2, P3
+(simulation : l'état du domaine n'a pas été modifié)</code></pre>
+      <div class="dire">Valperdu est un domaine construit exprès avec des pièges. V3 est atteignable mais sans retour, parce que son téléski T2 est fermé. V4 est inatteignable.</div>
+      <div class="montrer"><code>algo/Accessibilite.java</code> : la méthode <code>bfs(boolean direct)</code> fait les deux sens avec le même code.</div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">9:00</div><div class="duree">1 min</div><div class="slide">slide 8</div></div>
+    <div>
+      <h3>Parcours de glisse : profondeur et retour arrière</h3>
+      <ul class="serre">
+        <li>Le skieur veut une <strong>boucle</strong> : partir d'un point, faire au moins k descentes et revenir au départ en moins de X minutes.</li>
+        <li>On fait un DFS avec retour arrière. Chaque segment est utilisé au plus une fois, mais un point peut être repassé.</li>
+        <li>On garde la boucle qui a le plus de descentes, puis la plus courte.</li>
+        <li>Élagage : on coupe une branche dès que la durée dépasse X. On s'arrête après 2 000 000 essais et on le signale.</li>
+        <li>Complexité : <strong>exponentielle</strong> dans le pire cas, comme tout problème de ce type.</li>
+      </ul>
+      <div class="dire">Ce problème est proche de la recherche de cycles avec contraintes : il n'existe pas d'algorithme polynomial connu pour le cas général. On l'assume, on élague et on borne la recherche.</div>
+      <div class="montrer">Depuis P1, au moins 3 descentes, 60 min : <code>R1, R2, S1, S4, S5</code>, 30 min. Avec au moins 4 descentes : aucun parcours.</div>
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">10:00</div><div class="duree">1 min 30</div><div class="slide">slide 9</div></div>
+    <div>
+      <h3>Capacité des remontées : flot maximal</h3>
+      <ul class="serre">
+        <li>Question du gestionnaire : combien de skieurs par heure peuvent aller du Village au Sommet, et quelle remontée bloque ?</li>
+        <li>Capacité d'une remontée = son débit. Capacité d'une piste = « infinie » (10⁹), car seules les remontées limitent.</li>
+        <li><strong>Edmonds-Karp</strong> : on cherche un chemin augmentant par BFS dans le graphe résiduel, on fait passer le goulot, on ajoute l'arc retour, et on recommence.</li>
+        <li>Les <strong>remontées limitantes</strong> sont la coupe minimale : les remontées qui vont de la zone encore atteignable depuis la source vers le reste.</li>
+        <li>On peut tester une autre capacité sans modifier le domaine.</li>
+        <li>Complexité : <strong>O(n³·m)</strong> avec notre matrice n×n, où chaque BFS coûte O(n²).</li>
+      </ul>
+<pre><code>Débit maximal : 1200 skieurs/h      Remontées limitantes : R1 (1200/h)
+Avec R1 à 2000 skieurs/h :
+Débit maximal : 1800 skieurs/h      Remontées limitantes : R2 (1800/h)</code></pre>
+      <div class="dire">Le théorème flot max / coupe min garantit que le débit trouvé est égal à la capacité de la coupe minimale. C'est pour ça qu'on peut dire quelle remontée améliorer.</div>
+      <div class="montrer"><code>algo/AnalyseCapacite.java</code> : la boucle <code>while (bfs(...))</code> et le calcul de la coupe à la fin.</div>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">11:30</div><div class="duree">1 min 30</div><div class="slide">nouvelle slide</div></div>
+    <div>
+      <h3>Extension : itinéraires multicritères</h3>
+      <ul class="serre">
+        <li>Problème : les critères se contredisent. De P3 à P1, <code>S1, S3</code> est le plus rapide (8 min, 3500 m) et <code>S1, S4, S5</code> le plus court (12 min, 3300 m). Aucun n'est meilleur sur tout.</li>
+        <li>A <strong>domine</strong> B si A est au moins aussi bon que B sur les 3 critères. Le <strong>front de Pareto</strong> est l'ensemble des itinéraires qu'aucun autre ne domine.</li>
+        <li><strong>Algorithme de Martins (1984)</strong> : Dijkstra où chaque point garde une <em>liste</em> d'étiquettes (durée, distance, remontées) non dominées. On sort la plus petite dans l'ordre (durée, distance, remontées), elle est définitive, et on la prolonge. Une nouvelle étiquette dominée est jetée, et elle supprime celles qu'elle domine.</li>
+        <li><strong>Compromis</strong> : l'usager donne un poids de 0 à 10 à chaque critère. Chaque critère est ramené entre 0 (le meilleur du front) et 1 (le pire), et on prend le plus petit score pondéré.</li>
+        <li>Complexité : le nombre d'étiquettes peut être exponentiel dans le pire cas. On s'arrête à 200 000. En pratique, le plus gros front de Grande Combe compte 4 itinéraires (G18 → G19).</li>
+      </ul>
+<pre><code><span class="m">// une nouvelle étiquette f arrive au point f.point</span>
+<span class="k">for</span> (Etiquette g : liste) <span class="k">if</span> (g.domine(f)) { dominee = <span class="k">true</span>; <span class="k">break</span>; }
+<span class="k">if</span> (dominee) <span class="k">continue</span>;                 <span class="m">// déjà mieux ailleurs : inutile</span>
+<span class="k">for</span> (Etiquette g : liste) <span class="k">if</span> (f.domine(g)) g.morte = <span class="k">true</span>;   <span class="m">// f élimine les moins bonnes</span>
+gardees.add(f);  tas.add(f);</code></pre>
+      <p class="legende">algo/RechercheMulticritere.java (extrait simplifié)</p>
+      <div class="dire">On a vérifié que le front contient toujours l'optimum de Dijkstra pour chaque critère, sur toutes les paires de points de Grande Combe (TX-02), et qu'aucun itinéraire du front n'en domine un autre (TX-03).</div>
+      <div class="montrer">Menu usager, option 4, Grande Combe G18 → G19 : 4 itinéraires proposés, puis le compromis choisi avec les poids.</div>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">13:00</div><div class="duree">1 min</div><div class="slide">slides 10–13</div></div>
+    <div>
+      <h3>Tests</h3>
+      <table>
+        <thead><tr><th>Catégorie</th><th>Préfixe</th><th>Nombre</th></tr></thead>
+        <tbody>
+          <tr><td>Chargement des fichiers</td><td>TC</td><td>11</td></tr>
+          <tr><td>Algorithmes</td><td>TA</td><td>10</td></tr>
+          <tr><td>Extension multicritère</td><td>TX</td><td>5</td></tr>
+          <tr><td>Fonctionnels (scénarios d'utilisation)</td><td>TF</td><td>9</td></tr>
+          <tr><td>Unitaires (modèle)</td><td>TU</td><td>8</td></tr>
+          <tr><td>État (fermetures)</td><td>TE</td><td>6</td></tr>
+          <tr><td>Cas limites</td><td>TL</td><td>6</td></tr>
+          <tr><td>Intégration</td><td>TI</td><td>3</td></tr>
+          <tr><th>Total</th><th></th><th>58, tous réussis</th></tr>
+        </tbody>
+      </table>
+      <div class="dire">Le test le plus fort est TA-07 : on a comparé Dijkstra à Floyd-Warshall sur Grande Combe, 56 points, 3 critères, 3136 paires, avec les mêmes résultats. Floyd-Warshall est un algorithme totalement différent, donc ça valide notre implémentation.</div>
+    </div>
+  </div>
+
+  <!-- 11 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">14:00</div><div class="duree">2 min 30</div><div class="slide">slide 16</div></div>
+    <div>
+      <h3>Démo en direct</h3>
+      <p>Suivre le <a href="#demo">script de démo</a> ci-dessous, avec les saisies exactes. Gardez une capture d'écran de chaque étape au cas où le PC refuse de coopérer.</p>
+    </div>
+  </div>
+
+  <!-- 12 -->
+  <div class="carte etape">
+    <div class="quand"><div class="min">16:30</div><div class="duree">1 min</div><div class="slide">slides 14–15, 17</div></div>
+    <div>
+      <h3>Bilan et conclusion</h3>
+      <div class="grille2">
+        <div><strong>Ce qui marche</strong>
+          <ul class="serre"><li>les 4 besoins du sujet, plus l'extension multicritère ;</li><li>Dijkstra vérifié contre Floyd-Warshall ;</li><li>des fichiers contrôlés, avec la ligne fautive en cas d'erreur ;</li><li>le MVC, prouvé par un test ;</li><li>58 tests JUnit qui passent.</li></ul></div>
+        <div><strong>Ce qu'on améliorerait</strong>
+          <ul class="serre"><li>la recherche de boucle reste exponentielle, on la limite seulement ;</li><li>les débits et attentes sont fixes, ils ne varient pas avec l'affluence ;</li><li>l'interface est en console seulement ;</li><li>pas de critère « difficulté » dans le multicritère.</li></ul></div>
+      </div>
+      <div class="dire">Pour résumer : un domaine skiable est un graphe orienté, et chaque besoin de la station correspond à un algorithme du cours : Dijkstra, BFS, DFS, flot maximal, et Martins pour l'extension. Merci, on est prêts pour vos questions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== DEMO ============================== -->
+<section id="demo">
+  <h2><span class="num">3</span>Script de démo</h2>
+  <p class="chapeau">À lancer depuis la racine du projet. Les numéros de menu correspondent à la version actuelle : domaines triés par ordre alphabétique, 5 options dans le menu usager.</p>
+  <div class="carte">
+    <h3 style="margin-top:0">Compiler et lancer (PowerShell)</h3>
+<pre><code>javac -encoding UTF-8 -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
+java -cp out snowride.Main donnees</code></pre>
+    <p class="note">Ou depuis IntelliJ / VS Code avec la configuration « SnowRide » (classe principale <code>snowride.Main</code>, dossier de travail = racine du projet).</p>
+  </div>
+  <div class="carte">
+    <table>
+      <thead><tr><th>#</th><th>Étape</th><th>Saisies</th><th>Ce qu'on doit voir</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Fichier faux refusé</td><td><code>5</code> (Autre dossier) → <code>donnees/invalides/05_reference_inexistante</code></td><td>« pistes.txt, ligne 4 : le segment S3 utilise le point P9 qui n'existe pas »</td></tr>
+        <tr><td>2</td><td>Charger Petit Val</td><td><code>3</code></td><td>4 points, 6 pistes, 3 remontées</td></tr>
+        <tr><td>3</td><td>Itinéraire le plus rapide</td><td><code>1</code> usager → <code>2</code> → <code>P3</code>, <code>P1</code>, critère <code>1</code>, niveaux vides</td><td><code>S1, S3</code> : 8 min, 3500 m</td></tr>
+        <tr><td>4</td><td>Avec un niveau limité</td><td><code>2</code> → <code>P3</code>, <code>P1</code>, <code>1</code>, <code>VERTE,BLEUE</code></td><td><code>S2, S4, S5</code> : 17 min</td></tr>
+        <tr><td>5</td><td>Parcours de glisse</td><td><code>3</code> → <code>P1</code>, <code>3</code>, <code>60</code>, niveaux vides</td><td>Boucle de 30 min, 3 descentes, 2 remontées</td></tr>
+        <tr><td>6</td><td>Multicritère</td><td><code>4</code> → <code>P3</code>, <code>P1</code>, niveaux vides, poids <code>0</code>, <code>1</code>, <code>0</code></td><td>2 itinéraires listés, compromis <code>S1, S4, S5</code></td></tr>
+        <tr><td>7</td><td>Capacité (gestionnaire)</td><td><code>5</code> retour → <code>2</code> gestionnaire → <code>5</code> → <code>P1</code>, <code>P3</code>, <code>R1</code>, <code>2000</code></td><td>1200 skieurs/h (R1), puis 1800 (R2)</td></tr>
+        <tr><td>8</td><td>Impact d'une fermeture</td><td><code>4</code> → <code>R1</code></td><td>P2 et P3 perdus, domaine non modifié</td></tr>
+        <tr><td>9</td><td>Valperdu</td><td><code>7</code> retour → <code>3</code> changer de domaine → <code>4</code> → <code>2</code> → <code>3</code></td><td>Avertissements au chargement ; V3 sans retour, V4 inatteignable</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="attention">Ne pas lancer « Sauvegarder l'état » pendant la démo : ça réécrit <code>etat.txt</code> du domaine et les tests TE pourraient ensuite partir d'un état différent.</div>
+</section>
+
+<!-- ============================== CHIFFRES ============================== -->
+<section id="chiffres">
+  <h2><span class="num">4</span>Chiffres à connaître par cœur</h2>
+  <div class="grille3">
+    <div class="carte"><strong>Petit Val</strong><br>4 points, 6 pistes, 3 remontées. Accès : P1. P3 → P1 : 8 min (S1, S3). Débit P1 → P3 : 1200/h.</div>
+    <div class="carte"><strong>Grande Combe</strong><br>56 points, 71 pistes, 15 remontées. 3136 paires testées. 100 recherches en quelques ms.</div>
+    <div class="carte"><strong>Code</strong><br>Environ 2000 lignes de Java dans 34 fichiers, répartis en 6 paquets sous <code>snowride</code>. Java 11, aucune bibliothèque hors JUnit 5.</div>
+    <div class="carte"><strong>Complexités</strong><br>Dijkstra O((n+m) log m) · BFS O(n+m) · DFS exponentiel · Edmonds-Karp O(n³·m) · Martins exponentiel au pire.</div>
+    <div class="carte"><strong>Garde-fous</strong><br>2 000 000 essais pour la boucle · 200 000 étiquettes pour le multicritère · capacité « infinie » des pistes = 10⁹.</div>
+    <div class="carte"><strong>Vitesses par défaut</strong><br>verte 200, bleue 300, rouge 400, noire 500 m/min, modifiables dans <code>domaine.txt</code>.</div>
+  </div>
+</section>
+
+<!-- ============================== Q&R ============================== -->
+<section id="qr">
+  <h2><span class="num">5</span>Questions-réponses</h2>
+  <p class="chapeau">Cliquez sur une question pour voir la réponse. Le mode entraînement referme tout : essayez de répondre à voix haute avant d'ouvrir. Les questions marquées <span class="badge n-piege" style="background:#fbe8e8;color:#d64545">piège</span> sont celles où une réponse floue coûte cher.</p>
+  <div class="outils-qr">
+    <input id="recherche" type="search" placeholder="Filtrer les questions (ex. Dijkstra, flot, MVC…)" aria-label="Filtrer les questions">
+    <button id="toutOuvrir">Tout ouvrir</button>
+    <button id="toutFermer" class="secondaire">Mode entraînement</button>
+  </div>
+
+  <div id="listeQR">
+
+  <h3 class="theme-qr">Modélisation <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Pourquoi un graphe orienté et pas non orienté ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Une piste ne se parcourt que vers le bas et une remontée que vers le haut. Un graphe non orienté laisserait remonter une piste à ski, ce qui fausserait les itinéraires et l'accessibilité. Deux points peuvent être reliés dans les deux sens, mais par deux arcs différents (par exemple R1 monte de P1 à P2, S3 descend de P2 à P1).</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi le poids est-il la durée ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>C'est ce qui intéresse un skieur. Elle se calcule pour les deux types d'arcs : longueur / vitesse du niveau pour une piste, trajet + attente pour une remontée. Les autres critères (distance, nombre de remontées) utilisent le même graphe avec une autre fonction de poids (<code>Critere.poids()</code>).</p>
+  </div></details>
+
+  <details class="qr"><summary>Est-ce que votre graphe est un multigraphe ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Oui : S1 et S2 relient tous les deux P3 à P2. Les listes d'adjacence le gèrent naturellement, parce qu'on stocke des segments et pas juste des voisins. Dans le flot, la matrice additionne les capacités des arcs parallèles.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi des listes d'adjacence et pas une matrice ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Le graphe est creux (Grande Combe : 56 points pour 86 segments, loin des 56² = 3136 cases). Les listes prennent O(n + m) en mémoire et permettent de parcourir les voisins en O(degré). Elles gèrent aussi les arcs parallèles. On garde les sortants et les entrants pour faire le BFS inverse sans reconstruire le graphe.</p>
+    <p>Seul le flot utilise une matrice, construite au moment du calcul, parce qu'il faut accéder vite aux capacités résiduelles <code>cap[u][v]</code> et <code>cap[v][u]</code>.</p>
+  </div></details>
+
+  <details class="qr"><summary>Que se passe-t-il quand une piste est fermée ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>On ne la supprime pas : son état passe à <code>FERME</code> et chaque algorithme l'ignore (<code>estOuvert()</code> ou <code>Contraintes.autorise()</code>). On peut donc la rouvrir sans rien recharger. L'état est sauvegardé dans <code>etat.txt</code> pour le prochain lancement.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Dijkstra et itinéraires <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Pourquoi Dijkstra et pas Bellman-Ford ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Tous nos poids sont positifs ou nuls (une durée, une distance, un nombre de remontées). Dijkstra est alors correct et plus rapide : O((n + m) log m) contre O(n·m) pour Bellman-Ford. Bellman-Ford ne sert que s'il y a des poids négatifs.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi Dijkstra est-il correct ? (démonstration)<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Quand on sort un point u de la file, son coût est le plus petit parmi les points non traités. Tout autre chemin vers u passerait par un point non traité de coût au moins égal, puis ajouterait des poids ≥ 0 : il ne peut pas être plus court. Le coût de u est donc définitif. C'est exactement là qu'il faut des poids positifs.</p>
+  </div></details>
+
+  <details class="qr"><summary>Les remontées ont une longueur de 0 : ça ne pose pas problème pour Dijkstra ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Non. Dijkstra exige des poids ≥ 0, pas &gt; 0. Un poids nul ne crée pas de cycle de coût négatif. Pour le critère distance, une remontée ne coûte rien, ce qui est voulu : on mesure la distance skiée. Le départage par la durée évite de choisir un détour inutile par des remontées.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment départagez-vous deux chemins de même coût ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Par la durée. On compare des couples (coût, durée) dans l'ordre lexicographique, dans la file comme au relâchement. Exemple TA-04 : de P1 à B1, R3 seule et le passage par R1 comptent tous les deux une remontée. On prend R3, plus rapide (6 min). Cet ordre reste compatible avec Dijkstra car les deux composantes sont positives.</p>
+  </div></details>
+
+  <details class="qr"><summary>Votre file de priorité ne fait pas de « diminuer la clé » : pourquoi ça marche ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>La <code>PriorityQueue</code> de Java ne sait pas modifier la priorité d'un élément. On insère donc une nouvelle entrée à chaque amélioration, et on ignore les anciennes quand elles sortent (<code>if (traites.contains(n.point)) continue;</code>). La file peut contenir jusqu'à m entrées, d'où le log m dans la complexité. Le résultat est identique.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment reconstruisez-vous le chemin ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Pour chaque point, on mémorise le segment par lequel on y est arrivé (<code>precedent</code>). À la fin, on remonte depuis l'arrivée jusqu'au départ, en ajoutant chaque segment en tête de liste.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment savez-vous que votre Dijkstra est juste ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Par des tests à la main sur Petit Val (TA-01 à TA-06), et surtout TA-07 : on calcule toutes les paires avec Floyd-Warshall, un algorithme complètement différent, et on compare. Sur Grande Combe, pour les 3 critères et les 3136 paires, l'écart maximum est de l'ordre de 10⁻¹⁴ minute (arrondi des réels).</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi ne pas utiliser Floyd-Warshall partout ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Il est en O(n³) et calcule toutes les paires d'un coup, alors que l'usager demande un seul trajet. Il faudrait aussi tout recalculer à chaque fermeture. Dijkstra répond à une question à la fois, en tenant compte des fermetures et des niveaux choisis. Floyd-Warshall nous sert de référence dans les tests.</p>
+  </div></details>
+
+  <details class="qr"><summary>Et A* ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>A* a besoin d'une heuristique qui ne surestime jamais le coût restant. Pour la durée, on pourrait utiliser la différence d'altitude, mais une remontée fait monter, ce qui rend l'heuristique difficile à garantir. Sur nos tailles de graphe (56 points), Dijkstra répond en moins d'une milliseconde : A* n'apporterait rien de visible.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Accessibilité <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Quelle est votre définition d'un point accessible ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Un point qu'on peut atteindre depuis un point d'accès <strong>et</strong> depuis lequel on peut revenir à un point d'accès, en n'utilisant que des segments ouverts. Un skieur qui ne peut pas rentrer à la station est un vrai problème de sécurité : c'est pour ça qu'on distingue « sans retour ».</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi un BFS sur le graphe inversé ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>On veut savoir de quels points on peut atteindre un accès. Au lieu de lancer un parcours depuis chaque point (n parcours), on inverse les arcs et on lance un seul BFS depuis les accès. Les points atteints dans le graphe inversé sont exactement ceux qui peuvent rejoindre un accès dans le vrai graphe. Les listes d'entrants nous donnent le graphe inversé sans le construire.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi un BFS et pas un DFS ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Pour l'accessibilité, les deux donnent le même ensemble en O(n + m). Le BFS est itératif avec une file, donc sans risque de débordement de pile sur un grand graphe. On le réutilise aussi dans Edmonds-Karp, où le BFS est indispensable (plus court chemin augmentant en nombre d'arcs).</p>
+  </div></details>
+
+  <details class="qr"><summary>Quel lien avec les composantes fortement connexes ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Avec un seul point d'accès, les points accessibles forment exactement la composante fortement connexe qui le contient : on peut aller et revenir entre n'importe quels deux de ces points. Avec plusieurs accès, c'est l'union des points atteignables depuis un accès et qui peuvent rejoindre un accès. Nos deux BFS correspondent à l'idée de Kosaraju (un parcours direct, un parcours sur le graphe transposé), sans avoir besoin de calculer toutes les composantes.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment la simulation garantit-elle de ne pas modifier le domaine ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>On mémorise l'état du segment, on le ferme, on fait l'analyse, et on remet l'état d'origine dans un bloc <code>finally</code>. Même si l'analyse lève une exception, l'état est restauré. Le test TF-07 vérifie que R1 reste ouverte après la simulation.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Parcours de glisse <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Pourquoi un algorithme exponentiel ? Il n'y a pas mieux ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Chercher la boucle avec le plus de descentes sous une contrainte de durée ressemble au problème du plus long chemin ou du cycle hamiltonien : ce sont des problèmes NP-difficiles dans le cas général, sans algorithme polynomial connu. On a donc choisi une recherche exacte avec élagage (on coupe dès que la durée dépasse la limite) et un plafond de 2 000 000 essais, signalé à l'usager. Sur nos domaines, la recherche finit bien avant ce plafond.</p>
+  </div></details>
+
+  <details class="qr"><summary>Un segment peut-il être pris deux fois ? Et un point ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Un segment, non : c'est un choix pour éviter les boucles infinies et les parcours qui répètent la même piste. Un point, oui : on peut repasser au Plateau entre deux descentes, comme dans la vraie vie. En termes de graphes, on cherche une chaîne fermée sans arc répété (un circuit au sens « trail »).</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi continuer la recherche après être revenu au départ ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Parce qu'une boucle peut encore être prolongée : en repartant du point de départ, on peut faire plus de descentes en restant sous la durée maximale. On enregistre la boucle si elle est meilleure, puis on continue d'explorer.</p>
+  </div></details>
+
+  <details class="qr"><summary>Que veut dire « retour arrière » dans votre code ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Après avoir exploré tout ce qui suit un segment, on le retire de la pile et de l'ensemble des segments utilisés (<code>pile.remove(...)</code>, <code>utilises.remove(s)</code>) pour essayer le segment suivant. On réutilise ainsi les mêmes structures au lieu de copier le chemin à chaque appel.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Flot maximal <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Pourquoi une capacité infinie pour les pistes ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Dans le sujet, seules les remontées ont un débit limité. Une piste peut accueillir autant de skieurs qu'il en arrive. On utilise 10⁹ comme « infini » : c'est très au-dessus de n'importe quelle remontée, et ça reste un entier, ce qui évite les problèmes avec l'infini dans les calculs.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi ajouter un arc retour dans le graphe résiduel ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Pour pouvoir « annuler » une partie d'un flot déjà envoyé si un meilleur chemin apparaît plus tard. Sans arc retour, un mauvais premier choix de chemin pourrait bloquer le flot sous le maximum. C'est ce qui rend Ford-Fulkerson correct.</p>
+  </div></details>
+
+  <details class="qr"><summary>Différence entre Ford-Fulkerson et Edmonds-Karp ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Ford-Fulkerson cherche n'importe quel chemin augmentant ; sa durée dépend des capacités. Edmonds-Karp prend toujours le chemin augmentant le plus court en nombre d'arcs, trouvé par BFS. Le nombre d'augmentations est alors borné par O(n·m), quelles que soient les capacités.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment trouvez-vous la remontée qui limite ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Quand le flot est maximal, on fait un dernier BFS depuis la source dans le graphe résiduel. Les points atteints forment un côté S de la coupe minimale. Les remontées qui partent de S vers l'autre côté sont saturées : ce sont elles qui limitent. D'après le théorème flot max / coupe min, la somme de leurs capacités est égale au débit maximal (1200 = R1 sur Petit Val).</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi une matrice d'adjacence pour le flot ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>On doit lire et modifier vite <code>cap[u][v]</code> et l'arc retour <code>cap[v][u]</code>, et additionner les arcs parallèles. Avec 56 points, la matrice fait 3136 cases, ce qui est négligeable. Le prix est un BFS en O(n²), d'où O(n³·m) au total. Pour un très grand domaine, on passerait à des listes résiduelles.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Extension multicritère <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Pourquoi ne pas simplement faire une somme pondérée dans Dijkstra ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>On pourrait, mais une somme pondérée ne trouve que les points « convexes » du front : certains bons compromis ne sont jamais le minimum d'une somme pondérée, quels que soient les poids. Il faudrait aussi relancer Dijkstra à chaque changement de poids. Avec le front de Pareto, on calcule une fois toutes les solutions raisonnables, on les montre à l'usager, et le choix par les poids est instantané.</p>
+  </div></details>
+
+  <details class="qr"><summary>Qu'est-ce qui garantit qu'une étiquette sortie du tas est définitive ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>On sort les étiquettes dans l'ordre lexicographique (durée, puis distance, puis remontées). Toute étiquette créée plus tard est au moins aussi grande dans cet ordre, puisque les poids sont positifs. Elle ne peut donc pas être strictement meilleure sur tous les critères, et ne peut pas dominer celle qui est sortie. C'est le même argument que pour Dijkstra.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi normaliser les critères avant de les pondérer ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Les unités sont différentes : des minutes, des mètres, un nombre de remontées. Sans normalisation, les mètres écraseraient tout (3500 contre 8). On ramène chaque critère entre 0 (meilleur valeur du front) et 1 (pire), pour que les poids de l'usager aient un vrai sens.</p>
+  </div></details>
+
+  <details class="qr"><summary>Le multicritère peut-il exploser ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Oui, dans le pire cas le nombre d'itinéraires non dominés peut être exponentiel. On s'arrête à 200 000 étiquettes et on le signale. Sur un domaine skiable réel, les fronts restent petits : 4 itinéraires au maximum sur Grande Combe, et moins de 0,3 s pour calculer les 3136 paires.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi le programme ne demande-t-il pas toujours les poids ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Si le front ne contient qu'un itinéraire, il est le meilleur sur tous les critères : il n'y a rien à départager. Le programme l'affiche directement. C'est le cas de P1 → P3, qui passe forcément par R1 puis R2.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Conception et Java <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Expliquez votre MVC en une phrase.<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Le modèle (graphe et algorithmes) ne connaît pas l'affichage ; la vue affiche et lit le clavier, rien d'autre ; les contrôleurs reçoivent les choix, appellent les algorithmes et passent les résultats à la vue, à travers l'interface <code>Vue</code>.</p>
+  </div></details>
+
+  <details class="qr"><summary>Où est le polymorphisme dans votre code ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p><code>Segment</code> est abstraite et <code>Piste</code> et <code>Remontee</code> redéfinissent <code>duree()</code>, <code>longueur()</code>, <code>estRemontee()</code> et <code>description()</code>. Les algorithmes manipulent des <code>Segment</code> sans savoir lequel c'est. L'interface <code>Vue</code> est un autre exemple : <code>VueConsole</code> et la vue de test l'implémentent.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi vos propres exceptions ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Pour distinguer trois situations qui ne se traitent pas pareil : un fichier mal formé (<code>FormatFichierException</code>, qui garde le nom du fichier et la ligne), des données incohérentes (<code>DonneesIncoherentesException</code>), et une mauvaise saisie de l'utilisateur (<code>SaisieInvalideException</code>, on redemande). Ce sont des exceptions vérifiées : le compilateur oblige à les traiter.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi des Map indexées par Point et pas des tableaux ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Les points ont des identifiants texte (P1, B1, G18) et non des numéros. Une <code>HashMap</code> donne un accès en temps constant en moyenne, sans gérer d'index. On garde l'ordre du fichier pour l'affichage avec <code>LinkedHashMap</code>. Seul le flot numérote les points de 0 à n−1 pour sa matrice.</p>
+  </div></details>
+
+  <details class="qr"><summary>Pourquoi le code n'utilise ni streams ni lambdas ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>On a simplifié le code pour qu'il reste lisible par toute l'équipe et proche du cours : boucles et classes simples, compatible Java 11. Un comparateur est écrit comme une petite classe (<code>ComparateurNoeuds</code>) plutôt qu'une lambda. Les performances sont les mêmes.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Données et tests <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Que se passe-t-il si un fichier contient une erreur ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Le chargement est refusé, le programme affiche le fichier et la ligne en cause, et l'utilisateur peut choisir un autre domaine. On ne charge jamais un domaine à moitié. Les anomalies non bloquantes (piste qui monte, point sans retour) sont chargées avec un avertissement.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment avez-vous choisi vos jeux de données ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Petit Val est assez petit pour calculer les résultats à la main. Valperdu contient exprès un point sans retour et un point inatteignable. Grande Combe (56 points) teste la taille et sert à comparer avec Floyd-Warshall. Minimal (1 point) teste le cas limite. Les 11 dossiers <code>invalides</code> testent chaque erreur de chargement une par une.</p>
+  </div></details>
+
+  <details class="qr"><summary>Quelle différence entre vos catégories de tests ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <p>Unitaires (TU) : une classe du modèle seule. Chargement (TC) : les fichiers. Algorithmes (TA) et extension (TX) : les résultats des calculs. État (TE) : les fermetures et la sauvegarde. Fonctionnels (TF) : un scénario complet d'usager ou de gestionnaire à travers les contrôleurs. Intégration (TI) : changement de domaine, temps de réponse, vue remplaçable. Cas limites (TL) : saisies fausses, aucun chemin, domaine presque vide.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment testez-vous les menus sans taper au clavier ?<span class="niveau n-moyen">moyen</span></summary><div class="rep">
+    <p>Grâce au MVC : <code>VueTest</code> implémente <code>Vue</code> et donne les saisies d'une liste prévue à l'avance, puis garde ce qui aurait été affiché. Le contrôleur ne voit pas la différence. Pour la console elle-même, TF-08 et TL-03 envoient un texte simulé à <code>VueConsole</code>.</p>
+  </div></details>
+
+  <h3 class="theme-qr">Organisation du projet <span class="compte"></span></h3>
+
+  <details class="qr"><summary>Comment avez-vous utilisé l'IA ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Répondre franchement, comme sur la slide 15 : on a utilisé Claude (Anthropic) pour écrire et simplifier du code et des tests ; les commits faits par l'outil sont visibles dans l'historique et les prompts sont en annexe du rendu. Ce qui compte, c'est de montrer qu'on comprend chaque algorithme : être capable de dérouler Dijkstra ou Edmonds-Karp sur Petit Val au tableau.</p>
+    <p class="note">Préparez-vous à expliquer n'importe quelle méthode du code : c'est la question qui suit presque toujours.</p>
+  </div></details>
+
+  <details class="qr"><summary>Comment avez-vous géré les versions ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Avec git : l'historique part du 12 novembre (structure initiale), puis le socle le 29 novembre et l'essentiel le 12 et 13 décembre. Le dossier était partagé par iCloud, et le dépôt GitHub sert de dépôt commun. Ne pas inventer un historique qui n'existe pas : l'historique git est vérifiable.</p>
+  </div></details>
+
+  <details class="qr"><summary>Qui a fait quoi ?<span class="niveau n-piege">piège</span></summary><div class="rep">
+    <p>Chacun doit pouvoir répondre pour sa partie, avec des exemples concrets (rendus, code, tests, slides). La slide 15 a encore une case « À compléter » pour Gabriel : remplissez-la avant la soutenance.</p>
+  </div></details>
+
+  <details class="qr"><summary>Si vous aviez plus de temps, que feriez-vous ?<span class="niveau n-facile">facile</span></summary><div class="rep">
+    <ul class="serre">
+      <li>Une interface graphique, en ajoutant une nouvelle implémentation de <code>Vue</code> sans toucher au modèle.</li>
+      <li>Une attente aux remontées qui varie avec l'affluence, calculée à partir du flot.</li>
+      <li>Un critère « difficulté » dans le multicritère, pour les skieurs débutants.</li>
+      <li>Une recherche de boucle approchée (glouton ou heuristique) pour les très grands domaines.</li>
+    </ul>
+  </div></details>
+
+  </div>
+  <p id="aucunResultat" class="note cache">Aucune question ne correspond à ce filtre.</p>
+</section>
+
+<!-- ============================== CHECKLIST ============================== -->
+<section id="avant">
+  <h2><span class="num">6</span>Checklist avant de passer</h2>
+  <div class="carte">
+    <ul class="serre">
+      <li>☐ Canva à jour : 58 tests, TF-08 « choix 6 », slide multicritère, slide 5 et slide 14, case de Gabriel sur la slide 15.</li>
+      <li>☐ Projet compilé sur le PC de la démo, avec le terminal ouvert à la racine.</li>
+      <li>☐ <code>etat.txt</code> de petitval vide (aucune fermeture sauvegardée) avant la démo.</li>
+      <li>☐ Tests lancés le jour même : 58 réussis.</li>
+      <li>☐ Captures d'écran de la démo en secours.</li>
+      <li>☐ Chacun sait dérouler à la main Dijkstra (P3 → P1) et Edmonds-Karp (P1 → P3) sur Petit Val.</li>
+      <li>☐ Parties réparties entre Aksel, Gabriel et Maxence, et chronométrées une fois en entier.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>SnowRide · ING2 ECE · Théorie des graphes · préparation de soutenance</footer>
+
+<script>
+  (function () {
+    var details = Array.prototype.slice.call(document.querySelectorAll('details.qr'));
+    var themes = Array.prototype.slice.call(document.querySelectorAll('.theme-qr'));
+    var champ = document.getElementById('recherche');
+    var vide = document.getElementById('aucunResultat');
+
+    function themeDe(d) {
+      var el = d.previousElementSibling;
+      while (el && !el.classList.contains('theme-qr')) el = el.previousElementSibling;
+      return el;
+    }
+    function compter() {
+      themes.forEach(function (t) {
+        var n = 0;
+        details.forEach(function (d) { if (themeDe(d) === t && !d.classList.contains('cache')) n++; });
+        t.querySelector('.compte').textContent = n + (n > 1 ? ' questions' : ' question');
+        t.classList.toggle('cache', n === 0);
+      });
+    }
+    function normaliser(s) {
+      return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    }
+    champ.addEventListener('input', function () {
+      var q = normaliser(champ.value.trim());
+      var visibles = 0;
+      details.forEach(function (d) {
+        var ok = q === '' || normaliser(d.textContent).indexOf(q) !== -1;
+        d.classList.toggle('cache', !ok);
+        if (ok) visibles++;
+        if (q !== '' && ok) d.open = true;
+      });
+      vide.classList.toggle('cache', visibles !== 0);
+      compter();
+    });
+    document.getElementById('toutOuvrir').addEventListener('click', function () {
+      details.forEach(function (d) { d.open = true; });
+    });
+    document.getElementById('toutFermer').addEventListener('click', function () {
+      details.forEach(function (d) { d.open = false; });
+    });
+    compter();
+  })();
+</script>
+</body>
+</html>
