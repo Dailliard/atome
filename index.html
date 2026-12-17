@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révisions — Index</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --line:#262b36; --txt:#e6e8ee; --mute:#8b93a7;
+    --maths:#4f8cff; --elec:#f5a524; --autre:#3ecf8e; --active:#222837;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .app{display:grid;grid-template-columns:300px 1fr;height:100vh}
+  aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  header{padding:18px 18px 10px}
+  h1{font-size:18px;margin:0 0 10px}
+  #search{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);
+    background:var(--bg);color:var(--txt);font-size:14px;outline:none}
+  #search:focus{border-color:var(--maths)}
+  nav{overflow:auto;padding:6px 10px 18px;flex:1}
+  .group{margin-top:14px}
+  .group h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);
+    margin:0 8px 6px;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;
+    border-left:3px solid transparent}
+  .item:hover{background:var(--active)}
+  .item.on{background:var(--active);border-left-color:var(--c)}
+  .item .name{flex:1;font-size:14px}
+  .item .file{display:block;font-size:11px;color:var(--mute)}
+  .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:var(--bg);color:var(--c);border:1px solid var(--c)}
+  main{display:flex;flex-direction:column;min-width:0}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .bar #title{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);
+    color:var(--txt);text-decoration:none;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:var(--maths)}
+  .btn[hidden]{display:none}
+  iframe{flex:1;width:100%;border:0;background:#fff}
+  .empty{flex:1;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px}
+  .empty b{color:var(--txt)}
+  kbd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12px}
+  @media (max-width:760px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+    aside{max-height:45vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <header>
+      <h1>📚 Mes révisions</h1>
+      <input id="search" type="search" placeholder="Rechercher…  ( / )" autocomplete="off">
+    </header>
+    <nav id="nav"></nav>
+  </aside>
+
+  <main>
+    <div class="bar">
+      <span id="title">Aucun fichier ouvert</span>
+      <a id="newtab" class="btn" target="_blank" rel="noopener" hidden>↗ Nouvel onglet</a>
+      <button id="close" class="btn" hidden>✕ Fermer</button>
+    </div>
+    <div id="empty" class="empty">
+      <div>
+        <p><b>Choisis un fichier à gauche</b> pour l'ouvrir ici.</p>
+        <p>Raccourcis : <kbd>/</kbd> rechercher · <kbd>↑</kbd> <kbd>↓</kbd> naviguer · <kbd>Échap</kbd> fermer</p>
+      </div>
+    </div>
+    <iframe id="viewer" title="Aperçu" hidden></iframe>
+  </main>
+</div>
+
+<script>
+/* ====== MODIFIE ICI pour ajouter / renommer des fichiers ====== */
+const GROUPS = [
+  { label: "Maths — Analyse 3", color: "var(--maths)", files: [
+    { file: "revision-ds-analyse3.html",        name: "Révision DS Analyse 3", tag: "Fiche" },
+    { file: "ds_blanc.html",                    name: "DS blanc",              tag: "DS" },
+    { file: "cours-optimisation.html",          name: "Cours — Optimisation",  tag: "Cours" },
+    { file: "corrige-optimisation.html",        name: "Corrigé — Optimisation", tag: "Corrigé" },
+    { file: "corrige-integrales-multiples.html",name: "Corrigé — Intégrales multiples", tag: "Corrigé" },
+    { file: "corrige-integrales-de-surface.html",name:"Corrigé — Intégrales de surface", tag: "Corrigé" },
+  ]},
+  { label: "Électronique", color: "var(--elec)", files: [
+    { file: "atome.html", name: "De l'atome à la puce", tag: "Cours" },
+  ]},
+  { label: "Autres", color: "var(--autre)", files: [
+    { file: "theorie.html", name: "Théorie", tag: "Cours" },
+  ]},
+];
+/* ============================================================== */
+
+const nav = document.getElementById("nav");
+const viewer = document.getElementById("viewer");
+const empty = document.getElementById("empty");
+const title = document.getElementById("title");
+const newtab = document.getElementById("newtab");
+const closeBtn = document.getElementById("close");
+const search = document.getElementById("search");
+let items = [];
+
+function render(){
+  nav.innerHTML = "";
+  items = [];
+  GROUPS.forEach(g => {
+    const sec = document.createElement("div");
+    sec.className = "group";
+    sec.innerHTML = `<h2><span class="dot" style="background:${g.color}"></span>${g.label}</h2>`;
+    g.files.forEach(f => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.tabIndex = 0;
+      el.style.setProperty("--c", g.color);
+      el.dataset.file = f.file;
+      el.dataset.search = (f.name + " " + f.file + " " + g.label + " " + (f.tag||"")).toLowerCase();
+      el.innerHTML = `<span class="name">${f.name}<span class="file">${f.file}</span></span>
+                      ${f.tag ? `<span class="tag">${f.tag}</span>` : ""}`;
+      el.onclick = () => open(f, el);
+      el.onkeydown = e => { if (e.key === "Enter") open(f, el); };
+      sec.appendChild(el);
+      items.push(el);
+    });
+    nav.appendChild(sec);
+  });
+}
+
+function open(f, el){
+  items.forEach(i => i.classList.remove("on"));
+  el.classList.add("on");
+  viewer.src = f.file;               // chargé uniquement à la demande
+  viewer.hidden = false; empty.hidden = true;
+  title.textContent = f.name;
+  newtab.href = f.file; newtab.hidden = false; closeBtn.hidden = false;
+  history.replaceState(null, "", "#" + encodeURIComponent(f.file));
+}
+
+function close(){
+  viewer.src = "about:blank";
+  viewer.hidden = true; empty.hidden = false;
+  title.textContent = "Aucun fichier ouvert";
+  newtab.hidden = true; closeBtn.hidden = true;
+  items.forEach(i => i.classList.remove("on"));
+  history.replaceState(null, "", location.pathname);
+}
+closeBtn.onclick = close;
+
+search.oninput = () => {
+  const q = search.value.trim().toLowerCase();
+  items.forEach(i => i.style.display = i.dataset.search.includes(q) ? "" : "none");
+  document.querySelectorAll(".group").forEach(g => {
+    g.style.display = [...g.querySelectorAll(".item")].some(i => i.style.display !== "none") ? "" : "none";
+  });
+};
+
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== search){ e.preventDefault(); search.focus(); }
+  if (e.key === "Escape"){ close(); search.blur(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+    const vis = items.filter(i => i.style.display !== "none");
+    if (!vis.length) return;
+    e.preventDefault();
+    let idx = vis.findIndex(i => i.classList.contains("on"));
+    idx = e.key === "ArrowDown" ? Math.min(idx + 1, vis.length - 1) : Math.max(idx - 1, 0);
+    vis[idx].click(); vis[idx].focus();
+  }
+});
+
+render();
+// Rouvre le fichier présent dans l'URL (#nom.html) au rechargement
+const h = decodeURIComponent(location.hash.slice(1));
+if (h){ const el = items.find(i => i.dataset.file === h); if (el) el.click(); }
+</script>
+</body>
+</html>
